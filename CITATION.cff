@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: If you use this software, please cite it as below.
+title: chief-of-staff-oncall
+type: software
+authors:
+  - family-names: Frohman
+    given-names: Benjamin
+license: MIT
+repository-code: https://github.com/BenFrohman/chief-of-staff-oncall
+version: 0.1.0
+date-released: "2026-12-28"
