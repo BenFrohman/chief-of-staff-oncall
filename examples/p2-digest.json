@@ -1,0 +1,9 @@
+{
+  "source": "newsletter",
+  "summary": "Weekly product notes are ready to skim",
+  "ask": "Read when convenient",
+  "options": ["Read", "Skip"],
+  "deadline": "none",
+  "if_nothing": "it stays in the digest",
+  "bundle_key": "weekly-notes"
+}

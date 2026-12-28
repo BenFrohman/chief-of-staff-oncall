@@ -1,0 +1,10 @@
+{
+  "source": "security-alert",
+  "summary": "A new sign-in from an unrecognized device needs review",
+  "ask": "Confirm whether this sign-in was you",
+  "options": ["It was me", "Lock the account"],
+  "deadline": "within the hour",
+  "if_nothing": "the session stays active until you review it",
+  "security_at_risk": true,
+  "category": "security"
+}
