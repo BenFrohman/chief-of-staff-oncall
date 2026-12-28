@@ -1,0 +1,8 @@
+title = "chief-of-staff-oncall"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Placeholders in .env.example are not secrets"
+paths = ['''\.env\.example$''']
