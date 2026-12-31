@@ -170,6 +170,8 @@ Zenodo DOI: [10.5281/zenodo.25849002](https://doi.org/10.5281/zenodo.25849002) (
 
 Version v0.1.0 is archived at [10.5281/zenodo.25849003](https://doi.org/10.5281/zenodo.25849003).
 
+Paper: CC BY 4.0 (Zenodo); code: MIT (this repository).
+
 ```bibtex
 @software{frohman_chief_of_staff_oncall_2026,
   author  = {Frohman, Benjamin},
