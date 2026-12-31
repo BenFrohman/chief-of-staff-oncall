@@ -6,8 +6,9 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Callable
 from xml.sax.saxutils import escape
+from zoneinfo import ZoneInfo
 
-from .config import Config
+from .config import DEFAULT_TZ, Config
 from .models import QueueItem
 from .queue import OPEN_STATUSES, Queue
 from .quiet import should_hold
@@ -15,6 +16,8 @@ from .script import build_script, check_script
 
 UNANSWERED_STATUSES = {"no-answer", "busy", "failed", "canceled"}
 TERMINAL_STATUSES = UNANSWERED_STATUSES | {"completed"}
+POLL_INTERVAL_SECONDS = 2
+DEFAULT_MAX_POLLS = 90  # 180 seconds, enough for ringing, a voicemail greeting and the script
 
 
 def say_twiml(script: str) -> str:
@@ -30,7 +33,15 @@ def mask_number(number: str | None) -> str:
     return "***" + digits[-4:]
 
 
-def script_for(item: QueueItem, items: list[QueueItem]) -> tuple[str, list[QueueItem]]:
+def script_for(
+    item: QueueItem,
+    items: list[QueueItem],
+    *,
+    now: datetime | None = None,
+    tz: ZoneInfo | None = None,
+) -> tuple[str, list[QueueItem]]:
+    tz = tz or ZoneInfo(DEFAULT_TZ)
+    now = now or datetime.now(tz)
     related: list[QueueItem] = []
     if item.bundle_key:
         related = [
@@ -40,6 +51,7 @@ def script_for(item: QueueItem, items: list[QueueItem]) -> tuple[str, list[Queue
             and other.bundle_key == item.bundle_key
             and other.status in OPEN_STATUSES
             and other.tier in {"P0", "P1"}
+            and not should_hold(other.tier, other.category, now, tz)
         ]
     text = build_script(
         headline=item.summary,
@@ -79,7 +91,7 @@ class EscalationResult:
 class TwilioGateway:
     """Thin wrapper so tests can substitute a fake client."""
 
-    def __init__(self, client, from_number: str, to_number: str, poll: Callable[[], None] | None = None, max_polls: int = 30):
+    def __init__(self, client, from_number: str, to_number: str, poll: Callable[[], None] | None = None, max_polls: int = DEFAULT_MAX_POLLS):
         self.client = client
         self.from_number = from_number
         self.to_number = to_number
@@ -117,7 +129,7 @@ def default_gateway(config: Config) -> TwilioGateway:
     client = Client(config.account_sid, config.auth_token)
     import time
 
-    return TwilioGateway(client, config.from_number or "", config.to_number or "", poll=lambda: time.sleep(2))
+    return TwilioGateway(client, config.from_number or "", config.to_number or "", poll=lambda: time.sleep(POLL_INTERVAL_SECONDS))
 
 
 def _is_voicemail(answered_by: str) -> bool:
@@ -159,7 +171,7 @@ def escalate(
             detail="quiet hours (10 PM-7 AM); held until 7 AM unless it is a P0 security or money item",
         )
 
-    script, related = script_for(item, items)
+    script, related = script_for(item, items, now=now, tz=config.tz)
     check = check_script(script)
     if not check["ok"]:
         return EscalationResult(
@@ -175,7 +187,7 @@ def escalate(
     else:
         steps.append(f"CALL to {to_label} with TwiML <Say>, MachineDetection=DetectMessageEnd")
         steps.append("if no-answer/busy/failed: second call with DetectMessageEnd to leave the voicemail")
-        steps.append("if unanswered or voicemail: SMS with the same script")
+        steps.append("if unanswered, voicemail or no final call status: SMS with the same script")
 
     if effective_dry:
         reason = "dry-run requested" if forced_dry else "Twilio credentials missing: " + ", ".join(config.missing_credentials())
@@ -195,15 +207,37 @@ def escalate(
         done.append(f"call status={status or 'unknown'} answered_by={answered_by or 'unknown'}")
         unanswered = status in UNANSWERED_STATUSES
         voicemail = _is_voicemail(answered_by)
+        timed_out = status not in TERMINAL_STATUSES
+        vm_timed_out = False
         if unanswered:
             vm_status, vm_answered = gw.call(script)
             done.append(f"voicemail call status={vm_status or 'unknown'} answered_by={vm_answered or 'unknown'}")
-        if unanswered or voicemail:
+            vm_timed_out = vm_status not in TERMINAL_STATUSES
+        if unanswered or voicemail or timed_out:
             gw.sms(script)
             done.append("sms_sent")
-            action = "voicemail_and_sms" if (voicemail or not unanswered) else "unanswered_voicemail_attempt_and_sms"
+            if timed_out or vm_timed_out:
+                action = "call_timeout_and_sms"
+                done.append("call outcome not confirmed; sent SMS")
+            else:
+                action = "voicemail_and_sms" if (voicemail or not unanswered) else "unanswered_voicemail_attempt_and_sms"
         else:
             action = "call_answered"
+
+    deferred = [
+        other
+        for other in items
+        if item.bundle_key
+        and other.id != item.id
+        and other.bundle_key == item.bundle_key
+        and other.status in OPEN_STATUSES
+        and other.tier in {"P0", "P1"}
+        and should_hold(other.tier, other.category, now, config.tz)
+    ]
+    deferred_ids = {other.id for other in deferred}
+    for other in deferred:
+        other.status = "held"
+    related = [r for r in related if r.id not in deferred_ids]
 
     item.status = "escalated"
     item.related_ids = sorted(set(item.related_ids) | {r.id for r in related})

@@ -5,6 +5,7 @@ type: software
 authors:
   - family-names: Frohman
     given-names: Benjamin
+    orcid: "https://orcid.org/0009-0006-7068-3718"
 license: MIT
 repository-code: https://github.com/BenFrohman/chief-of-staff-oncall
 version: 0.1.0

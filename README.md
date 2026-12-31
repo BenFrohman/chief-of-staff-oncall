@@ -2,6 +2,8 @@
 
 On-call notification triage and escalation for a Grok Bot agent acting as a chief of staff. Incoming items are sorted into four tiers, duplicates are collapsed, related items are bundled into one ask, and only the items that need the owner are escalated by phone or text.
 
+Author: Benjamin Frohman ([ORCID 0009-0006-7068-3718](https://orcid.org/0009-0006-7068-3718))
+
 ## Tiers
 
 | Tier | Meaning | Delivery |
@@ -27,7 +29,7 @@ The script must fit under 45 seconds spoken. The check allows at most 110 words,
 
 ## Quiet hours
 
-From 10 PM to 7 AM in `TZ_NAME` (default `America/Chicago`), everything is held except a P0 that is security or money. Held items are released at 7 AM with `cos release-held`.
+From 10 PM to 7 AM in `TZ_NAME` (default `America/Chicago`), everything is held except a P0 that is security or money. During quiet hours, a P0 security or money escalation bundles only other P0 security or money items; the rest stay held. Held items are released at 7 AM with `cos release-held`.
 
 ## Setup
 
@@ -42,10 +44,12 @@ pip install -e ".[dev]"
 pytest -q
 ```
 
-Copy the example environment file and fill it in locally. Do not commit `.env`.
+Copy the example environment file and fill it in locally. Do not commit `.env`. The CLI does not read `.env` itself, so export its variables in each shell (bash or zsh) before running `cos`:
 
 ```bash
 cp .env.example .env
+# fill in .env, then:
+set -a; source .env; set +a
 ```
 
 ### Environment variables
@@ -61,10 +65,10 @@ cp .env.example .env
 
 Credentials are read only from the environment. If any Twilio credential is missing, escalation runs as a dry run.
 
-One deployment uses this queue file as its live queue:
+To store the queue elsewhere, set `QUEUE_PATH`:
 
-```text
-/cursor/stores/store-f127bf29-2417-401d-b613-c947c0fd0f1d/triage/queue.jsonl
+```bash
+export QUEUE_PATH="$HOME/.cos-oncall/queue.jsonl"
 ```
 
 That path is an example. Set `QUEUE_PATH` to wherever your own queue lives. The code does not hardcode it.
@@ -77,6 +81,8 @@ That path is an example. Set `QUEUE_PATH` to wherever your own queue lives. The 
 4. Run a dry run first: `cos escalate <id> --dry-run`.
 
 The voice call sends TwiML `<Say>` with the script and sets `MachineDetection=DetectMessageEnd`, so a voicemail greeting finishes before the script is spoken. A call counts as unanswered when its status is `no-answer`, `busy`, `failed` or `canceled`, or when answering-machine detection reports a machine or fax. After an unanswered call, the service places one more call with the same detection so the voicemail can be left, then sends the SMS.
+
+The service checks a call every 2 seconds for up to 180 seconds, stopping as soon as the call reaches a final status. If there is still no final status, the call is not treated as answered: the service sends the SMS and returns `call_timeout_and_sms`.
 
 ## CLI
 
@@ -148,7 +154,7 @@ A Grok Bot routine can run the same commands on that schedule.
 
 - `.gitleaks.toml` extends the default gitleaks rules.
 - `.githooks/pre-commit` runs gitleaks on staged changes. Enable it with `git config core.hooksPath .githooks`, or use `pre-commit install` with `.pre-commit-config.yaml`.
-- `.github/workflows/ci.yml` runs pytest on Python 3.11 and 3.12 and scans the full git history with gitleaks.
+- `.github/workflows/ci.yml` runs pytest on Python 3.11, 3.12 and 3.13 and scans the full git history with gitleaks.
 
 ## Clone the bot
 

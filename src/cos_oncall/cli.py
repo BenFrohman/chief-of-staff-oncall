@@ -17,8 +17,14 @@ from .service import build_digest, triage_item
 def _load_json_arg(value: str) -> dict:
     if value == "-":
         return json.loads(sys.stdin.read())
+    if value.lstrip().startswith(("{", "[")):
+        return json.loads(value)
     path = Path(value)
-    if path.exists() and path.is_file():
+    try:
+        is_file = path.exists() and path.is_file()
+    except OSError:
+        is_file = False
+    if is_file:
         return json.loads(path.read_text(encoding="utf-8"))
     return json.loads(value)
 
