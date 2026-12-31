@@ -6,7 +6,8 @@ import tomllib
 
 import yaml
 
-PLACEHOLDER = "DOI: to be added after the Zenodo deposit"
+CONCEPT_DOI = "10.5281/zenodo.25849002"
+VERSION_DOI = "10.5281/zenodo.25849003"
 ORCID = "https://orcid.org/0009-0006-7068-3718"
 REPO = "https://github.com/BenFrohman/chief-of-staff-oncall"
 
@@ -53,19 +54,35 @@ def main() -> int:
     require("@software" in section and "license = {MIT}" in section,
             "README Citing section must include the MIT BibTeX entry.")
 
-    doi_pattern = r"10\.\d{4,9}/[-._;()/:A-Z0-9]+"
+    doi_pattern = r"10\.\d{4,9}/[-._;/:A-Z0-9]+"
     all_dois = {d.lower() for d in re.findall(doi_pattern, text + "\n" + section, re.I)}
-    doi = data.get("doi")
-    if doi:
-        require(bool(re.fullmatch(r"10\.5281/zenodo\.\d+", str(doi))), "Citation DOI must be a Zenodo DOI.")
-        require(f"https://doi.org/{doi}" in section, "README Citing section must link to the citation DOI.")
-        require(PLACEHOLDER not in text and PLACEHOLDER not in section,
-                "Remove the DOI placeholder once a DOI is recorded.")
-    else:
-        require(PLACEHOLDER in text, "CITATION.cff must contain the DOI placeholder.")
-        require("Zenodo " + PLACEHOLDER in section, "README Citing section must contain the Zenodo DOI placeholder.")
-    allowed = {str(doi).lower()} if doi else set()
-    require(all_dois <= allowed, "Citation text contains an unexpected DOI.")
+    require(data.get("doi") == CONCEPT_DOI, "CITATION.cff doi must be the Zenodo concept DOI.")
+    identifiers = data.get("identifiers")
+    require(isinstance(identifiers, list) and len(identifiers) == 2,
+            "CITATION.cff must list the concept and version DOI identifiers.")
+    found = set()
+    if isinstance(identifiers, list):
+        for item in identifiers:
+            if isinstance(item, dict):
+                require(item.get("type") == "doi", "Citation identifier must have type doi.")
+                description = item.get("description")
+                require(isinstance(description, str) and bool(description.strip()),
+                        "Each citation identifier must have a description.")
+                found.add(str(item.get("value")))
+    require(found == {CONCEPT_DOI, VERSION_DOI}, "Citation identifiers must contain both published Zenodo DOIs.")
+
+    require(f"https://doi.org/{CONCEPT_DOI}" in section, "README Citing section must link to the concept DOI.")
+    require(f"https://doi.org/{VERSION_DOI}" in section, "README Citing section must link to the v0.1.0 archive DOI.")
+    require(bool(re.search(r"\bdoi\s*=\s*\{" + re.escape(CONCEPT_DOI) + r"\}", section)),
+            "README BibTeX entry must include the concept DOI.")
+    badge = (
+        f"[![DOI](https://zenodo.org/badge/DOI/{CONCEPT_DOI}.svg)]"
+        f"(https://doi.org/{CONCEPT_DOI})"
+    )
+    require(badge in readme, "README must include the Zenodo concept DOI badge.")
+    require("DOI: to be added" not in text and "DOI: to be added" not in section,
+            "Citation text still contains a DOI placeholder.")
+    require(all_dois == {CONCEPT_DOI, VERSION_DOI}, "Citation text must contain exactly the two published Zenodo DOIs.")
 
     if errors:
         for error in errors:

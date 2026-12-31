@@ -10,5 +10,11 @@ license: MIT
 repository-code: https://github.com/BenFrohman/chief-of-staff-oncall
 version: 0.1.0
 date-released: "2026-12-28"
-
-# Note: Zenodo DOI: to be added after the Zenodo deposit.
+doi: 10.5281/zenodo.25849002
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.25849002
+    description: Zenodo concept DOI, which always resolves to the latest version
+  - type: doi
+    value: 10.5281/zenodo.25849003
+    description: Zenodo DOI for version 0.1.0

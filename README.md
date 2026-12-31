@@ -1,6 +1,6 @@
 # chief-of-staff-oncall
 
-[![CI](https://github.com/BenFrohman/chief-of-staff-oncall/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/BenFrohman/chief-of-staff-oncall/actions/workflows/ci.yml)
+[![CI](https://github.com/BenFrohman/chief-of-staff-oncall/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/BenFrohman/chief-of-staff-oncall/actions/workflows/ci.yml) [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25849002.svg)](https://doi.org/10.5281/zenodo.25849002)
 
 On-call notification triage and escalation for a Grok Bot agent acting as a chief of staff. Incoming items are sorted into four tiers, duplicates are collapsed, related items are bundled into one ask, and only the items that need the owner are escalated by phone or text.
 
@@ -166,7 +166,9 @@ A Grok Bot routine can run the same commands on that schedule.
 
 If you use this software, please cite version 0.1.0 by Benjamin Frohman. See [`CITATION.cff`](CITATION.cff) for machine-readable citation metadata.
 
-Zenodo DOI: to be added after the Zenodo deposit.
+Zenodo DOI: [10.5281/zenodo.25849002](https://doi.org/10.5281/zenodo.25849002) (concept DOI for all versions).
+
+Version v0.1.0 is archived at [10.5281/zenodo.25849003](https://doi.org/10.5281/zenodo.25849003).
 
 ```bibtex
 @software{frohman_chief_of_staff_oncall_2026,
@@ -174,6 +176,7 @@ Zenodo DOI: to be added after the Zenodo deposit.
   title   = {chief-of-staff-oncall},
   year    = {2026},
   url     = {https://github.com/BenFrohman/chief-of-staff-oncall},
+  doi     = {10.5281/zenodo.25849002},
   license = {MIT}
 }
 ```
