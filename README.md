@@ -1,5 +1,7 @@
 # chief-of-staff-oncall
 
+[![CI](https://github.com/BenFrohman/chief-of-staff-oncall/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/BenFrohman/chief-of-staff-oncall/actions/workflows/ci.yml)
+
 On-call notification triage and escalation for a Grok Bot agent acting as a chief of staff. Incoming items are sorted into four tiers, duplicates are collapsed, related items are bundled into one ask, and only the items that need the owner are escalated by phone or text.
 
 Author: Benjamin Frohman ([ORCID 0009-0006-7068-3718](https://orcid.org/0009-0006-7068-3718))
@@ -96,7 +98,7 @@ cos release-held
 
 - `cos triage <json>` accepts a JSON object, a path to a JSON file, or `-` for stdin. It classifies or validates the tier, drops duplicates, links items that share a `bundle_key`, and appends the item to the queue.
 - `cos escalate <id>` calls or texts according to the tier, unless quiet hours hold it. `--dry-run` prints the planned call or text and does not contact Twilio. Dry run is also the default when credentials are missing.
-- `cos digest` prints pending P2 items, grouping a shared `bundle_key`, and marks them digested. `--peek` prints without marking.
+- `cos digest` prints open P2 items, grouping a shared `bundle_key`, and marks them digested. `--peek` prints without marking.
 - `cos check-script <text>` reports the word count and estimated spoken seconds.
 - `cos release-held` escalates items that quiet hours held, once it is 7 AM or later.
 
@@ -160,9 +162,11 @@ A Grok Bot routine can run the same commands on that schedule.
 
 [`docs/bot-template.md`](docs/bot-template.md) describes the bot profile, triage rules and contact limits so someone else can recreate the agent and point it at this tool.
 
-## Citation
+## Citing
 
-See [`CITATION.cff`](CITATION.cff).
+If you use this software, please cite version 0.1.0 by Benjamin Frohman. See [`CITATION.cff`](CITATION.cff) for machine-readable citation metadata.
+
+Zenodo DOI: to be added after the Zenodo deposit.
 
 ```bibtex
 @software{frohman_chief_of_staff_oncall_2026,
@@ -173,6 +177,10 @@ See [`CITATION.cff`](CITATION.cff).
   license = {MIT}
 }
 ```
+
+## Security
+
+To report a vulnerability, see [`SECURITY.md`](SECURITY.md).
 
 ## License
 
